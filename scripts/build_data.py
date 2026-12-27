@@ -1,4 +1,4 @@
-"""Turn the Leiden workbook + the 2026 supplement into one row per operation against the EU."""
+"""Turn the Leiden workbook + the 1991-2021 and 2026 supplements into one row per operation against the EU."""
 import pathlib, re, warnings
 import openpyxl, pandas as pd
 warnings.filterwarnings("ignore")
@@ -32,9 +32,12 @@ for i, row in enumerate(ws.iter_rows(min_row=2), 2):
                   category=v["EventCategory"], what=re.sub(r"\s+", " ", v["What"]).strip(), attributed_by="see Leiden inclusion criteria",
                   strength="", source_url=link)
 n_unique = len(ops)
-for _, s in pd.read_csv(R / "data/raw/supplement_2026.csv").iterrows():
-    ops[f"s{_}"] = dict(source="2026 supplement", workbook_rows=[], year=2026, last_year=2026, when=s.date, places=s.countries.split(";"),
-                        category=s.category, what=s.what, attributed_by=s.attributed_by, strength=s.strength, source_url=s.source_url)
+for name in ("1991_2021", "2026"):
+    for i, s in pd.read_csv(R / f"data/raw/supplement_{name}.csv", dtype=str).iterrows():
+        y = int(s.date[:4]); places = s.countries.split(";")
+        assert set(places) <= set(EU) and s.strength in ("attributed", "suspected") and s.source_url.startswith("http"), s.what
+        ops[f"{name}-{i}"] = dict(source=f"{name.replace('_', '-')} supplement", workbook_rows=[], year=y, last_year=y, when=s.date, places=places,
+                                  category=s.category, what=s.what, attributed_by=s.attributed_by, strength=s.strength, source_url=s.source_url)
 out, dropped = [], []
 for o in ops.values():
     eu = [p for p in o["places"] if p in EU]
@@ -42,7 +45,7 @@ for o in ops.values():
     o["group"] = GROUP.get(o["category"], PHYS)
     (out if eu or o["at_sea_only"] else dropped).append(o)
     o["places"] = ";".join(o["places"]); o["workbook_rows"] = ";".join(map(str, o["workbook_rows"]))
-d = pd.DataFrame(out); d.insert(0, "op_id", range(1, len(d) + 1))
+d = pd.DataFrame(out).sort_values("year", kind="stable"); d.insert(0, "op_id", range(1, len(d) + 1))
 d.to_csv(R / "data/processed/operations_eu.csv", index=False)
 pd.DataFrame(dropped).to_csv(R / "data/processed/excluded_non_eu.csv", index=False)
 bc = d.assign(country=d.eu_countries.str.split(";")).explode("country").query("country != ''")
