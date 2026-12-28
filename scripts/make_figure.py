@@ -75,19 +75,18 @@ for c, g in bc.groupby("c"):
 sea = d[d.at_sea_only == "True"] if d.at_sea_only.dtype == object else d[d.at_sea_only]
 cluster(*P(19.0, 57.3), list(zip(sea.group, sea.year)), f"At sea {len(sea)}")
 
-# --- growth: running total per type, one small panel each, shared scale
+# --- growth: running total per type
 T(.4, 1.85, "Running total since 1991", 11, weight="bold")
 cum = d.groupby(["year", "o"]).size().unstack(fill_value=0).reindex(range(1991, 2027), fill_value=0).cumsum()
 assert cum.iloc[-1].sum() == N
-PW, GAP = 1.6, .2
-for o, name in enumerate(ORDER):
-    bx = fig.add_axes([(.65 + o * (PW + GAP) - o * .083) / W, .62 / H, PW / W, .9 / H]); bx.set_axis_off()
-    bx.set_xlim(1991, 2026); bx.set_ylim(0, 108)
-    for v in (0, 50, 100):
-        bx.plot([1991, 2026], [v, v], color="#c2c2c2" if v == 0 else "#e6e6e6", lw=.8, zorder=1)
-        if o == 0: bx.text(1989.8, v, f"{v}", ha="right", va="center", fontsize=7.5, color=INK2)
-    bx.fill_between(cum.index, cum[o], color=G[name], alpha=.15, lw=0, zorder=2)
-    bx.plot(cum.index, cum[o], color=G[name], lw=2, solid_capstyle="round", clip_on=False, zorder=3)
-    for y, ha in ((1991, "left"), (2026, "right")): bx.text(y, -7, f"{y}", ha=ha, va="top", fontsize=7.5, color=INK2)
+bx = fig.add_axes([.7 / W, .62 / H, 6.9 / W, .95 / H]); bx.set_axis_off()
+bx.set_xlim(1991, 2026); bx.set_ylim(0, 108)
+for v in (0, 50, 100):
+    bx.plot([1991, 2026], [v, v], color="#c2c2c2" if v == 0 else "#e6e6e6", lw=.8, zorder=1)
+    bx.text(1990.6, v, f"{v}", ha="right", va="center", fontsize=7.5, color=INK2)
+for o in reversed(range(len(ORDER))):
+    bx.plot(cum.index, cum[o], color=G[ORDER[o]], lw=2, solid_capstyle="round", clip_on=False, zorder=3)
+for y in (1991, 2000, 2010, 2020, 2026):
+    bx.text(y, -7, f"{y}", ha={1991: "left", 2026: "right"}.get(y, "center"), va="top", fontsize=7.5, color=INK2)
 T(.4, .3, "Sources: B. Schuurman, Leiden University (CC BY 4.0, adapted); A. Casey & L. Way, University of Toronto; author’s compilation. Map: Natural Earth. Data to 26 Dec 2026.", 6.6, color=INK2)
 for e in ("png", "svg"): fig.savefig(R / f"figures/russian_operations_europe.{e}", facecolor="white", metadata={"Date": None} if e == "svg" else None)

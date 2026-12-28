@@ -62,7 +62,7 @@ published), the Vilnius Starlink arson attempt and the Chisinau arrest (charged 
 - Merged operations are dated to their first year. The merge list is hand-made (`REPEATS` in the script).
 - Multi-country operations count once in the total and once per country on the map, so country numbers add up to more than 198 (19 operations hit several countries).
 - Dots on the map mark the country, not the exact site.
-- The line charts show the running total of each type by the year operations began. A running total can only rise, so steepness shows pace.
+- The line chart shows the running total of each type by the year operations began. A running total can only rise, so steepness shows pace.
 - Three 1991–2021 operations cover an EU and a non-EU state and count once: the 2015–16 border crossings and the 2018 GPS jamming
   (Finland and Norway), and the GRU team caught in The Hague on its way to the Spiez laboratory (Netherlands and Switzerland).
 - Moldova's 2024 and 2025 unrest plots used training camps in Serbia and Bosnia. They count for Moldova, the target.
