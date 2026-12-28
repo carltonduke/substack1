@@ -19,18 +19,18 @@ d["o"] = d.group.map(ORDER.index); d = d.sort_values(["o", "year"])
 bc = d[d.countries != ""].assign(c=d.countries.str.split(";")).explode("c")
 N, NC = len(d), bc.c.nunique()
 
-W, H = 8, 11.3
+W, H = 8, 9.75
 fig = plt.figure(figsize=(W, H), dpi=200, facecolor="white")
 T = lambda x, y, s, size=9, **k: fig.text(x / W, y / H, s, **{"fontsize": size, "color": INK, "va": "top", **k})
-T(.4, 11.0, f"{N} Russia-linked operations against Europe", 21, weight="bold")
-T(.4, 10.55, f"Since 1991, {NC} countries have been hit. Each dot is one operation, including foiled plots. Excludes Ukraine and Belarus.", 9.6, color=INK2)
+T(.4, 9.45, f"{N} Russia-linked operations against Europe", 21, weight="bold")
+T(.4, 9.0, f"Since 1991, {NC} countries have been hit. Each dot is one operation, including foiled plots. Excludes Ukraine and Belarus.", 9.6, color=INK2)
 x = .4
 for name, w in zip(ORDER, (2.28, 2.62, 1.36, 1)):
-    fig.add_artist(matplotlib.lines.Line2D([(x + .06) / W], [10.1 / H], marker="o", ms=7, color=G[name], mec="none"))
-    T(x + .17, 10.1, name, 7.9, va="center"); x += w
+    fig.add_artist(matplotlib.lines.Line2D([(x + .06) / W], [8.55 / H], marker="o", ms=7, color=G[name], mec="none"))
+    T(x + .17, 8.55, name, 7.9, va="center"); x += w
 
 # --- map
-ax = fig.add_axes([0, 3.5 / H, 1, 6.42 / H]); ax.set_axis_off(); ax.set_aspect("equal")
+ax = fig.add_axes([0, 1.95 / H, 1, 6.42 / H]); ax.set_axis_off(); ax.set_aspect("equal")
 P = Transformer.from_crs(4326, 3035, always_xy=True).transform
 
 eu = set("Austria Belgium Bulgaria Croatia Cyprus Czechia Denmark Estonia Finland France Germany Greece Hungary Ireland Italy Latvia Lithuania Luxembourg Malta Netherlands Poland Portugal Romania Slovakia Slovenia Spain Sweden".split())
@@ -75,17 +75,19 @@ for c, g in bc.groupby("c"):
 sea = d[d.at_sea_only == "True"] if d.at_sea_only.dtype == object else d[d.at_sea_only]
 cluster(*P(19.0, 57.3), list(zip(sea.group, sea.year)), f"At sea {len(sea)}")
 
-# --- years: one stacked bar per year, including the empty ones
-T(.4, 3.3, "When they began", 11, weight="bold")
-bx = fig.add_axes([.4 / W, .75 / H, 7.2 / W, 2.3 / H]); bx.set_axis_off()
-by = d.groupby(["year", "o"]).size().unstack(fill_value=0).reindex(range(1991, 2027), fill_value=0)
-bx.set_xlim(1990.5, 2026.5); bx.set_ylim(-6, by.sum(axis=1).max() + 5)
-for y, row in by.iterrows():
-    base = 0
-    for o, n in row.items():
-        bx.bar(y, n, .78, bottom=base, color=G[ORDER[o]], ec="white", lw=.5); base += n
-    if base: bx.text(y, base + .8, f"{base}", ha="center", va="bottom", fontsize=7.6, color=INK)
-    if y in (1991, 1995, 2000, 2005, 2010, 2015, 2020, 2026): bx.text(y, -1.5, f"{y}", ha="center", va="top", fontsize=8.5, color=INK2)
-bx.plot([1990.5, 2026.5], [0, 0], color="#c2c2c2", lw=.8)
-T(.4, .5, "Sources: B. Schuurman, Leiden University (CC BY 4.0, adapted); A. Casey & L. Way, University of Toronto; author’s compilation. Map: Natural Earth. Data to 26 Dec 2026.", 6.6, color=INK2)
+# --- growth: running total per type, one small panel each, shared scale
+T(.4, 1.85, "Running total since 1991", 11, weight="bold")
+cum = d.groupby(["year", "o"]).size().unstack(fill_value=0).reindex(range(1991, 2027), fill_value=0).cumsum()
+assert cum.iloc[-1].sum() == N
+PW, GAP = 1.6, .2
+for o, name in enumerate(ORDER):
+    bx = fig.add_axes([(.65 + o * (PW + GAP) - o * .083) / W, .62 / H, PW / W, .9 / H]); bx.set_axis_off()
+    bx.set_xlim(1991, 2026); bx.set_ylim(0, 108)
+    for v in (0, 50, 100):
+        bx.plot([1991, 2026], [v, v], color="#c2c2c2" if v == 0 else "#e6e6e6", lw=.8, zorder=1)
+        if o == 0: bx.text(1989.8, v, f"{v}", ha="right", va="center", fontsize=7.5, color=INK2)
+    bx.fill_between(cum.index, cum[o], color=G[name], alpha=.15, lw=0, zorder=2)
+    bx.plot(cum.index, cum[o], color=G[name], lw=2, solid_capstyle="round", clip_on=False, zorder=3)
+    for y, ha in ((1991, "left"), (2026, "right")): bx.text(y, -7, f"{y}", ha=ha, va="top", fontsize=7.5, color=INK2)
+T(.4, .3, "Sources: B. Schuurman, Leiden University (CC BY 4.0, adapted); A. Casey & L. Way, University of Toronto; author’s compilation. Map: Natural Earth. Data to 26 Dec 2026.", 6.6, color=INK2)
 for e in ("png", "svg"): fig.savefig(R / f"figures/russian_operations_europe.{e}", facecolor="white", metadata={"Date": None} if e == "svg" else None)

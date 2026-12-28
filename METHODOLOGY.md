@@ -62,6 +62,7 @@ published), the Vilnius Starlink arson attempt and the Chisinau arrest (charged 
 - Merged operations are dated to their first year. The merge list is hand-made (`REPEATS` in the script).
 - Multi-country operations count once in the total and once per country on the map, so country numbers add up to more than 198 (19 operations hit several countries).
 - Dots on the map mark the country, not the exact site.
+- The line charts show the running total of each type by the year operations began. A running total can only rise, so steepness shows pace.
 - Three 1991–2021 operations cover an EU and a non-EU state and count once: the 2015–16 border crossings and the 2018 GPS jamming
   (Finland and Norway), and the GRU team caught in The Hague on its way to the Spiez laboratory (Netherlands and Switzerland).
 - Moldova's 2024 and 2025 unrest plots used training camps in Serbia and Bosnia. They count for Moldova, the target.
@@ -73,8 +74,8 @@ published), the Vilnius Starlink arson attempt and the Chisinau arrest (charged 
 
 ## Limits to keep in mind when writing
 
-1. **Do not read the jump in 2022 as a measured increase.** Before 2022 the figure rests on a hand-made list of well-known cases;
-   from 2022 on it uses a systematic dataset. Part of the jump comes from that change.
+1. **Do not read the steep rise from 2022 as a measured increase.** Before 2022 the figure rests on a hand-made list of well-known cases;
+   from 2022 on it uses a systematic dataset. Part of the rise comes from that change.
 2. **The empty 1990s mean "none found", not "none happened".** No case from December 1991 to 2000 met the rules. Casey and Way also
    list no intervention in a current EU state before 2015, but do list Moldova in 1996 (see below). Archives and local-language sources were not searched, and only the
    2000 and 2002 reviews of Estonia's security service could be read (the 2002 one is filed under a 2001 link).
