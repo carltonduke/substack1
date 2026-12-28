@@ -1,10 +1,13 @@
-"""Turn the Leiden workbook + the 1991-2021 and 2026 supplements into one row per operation against the EU."""
+"""Turn the Leiden workbook + our supplements into one row per operation against Europe (excluding Russia, Belarus and Ukraine)."""
 import pathlib, re, warnings
 import openpyxl, pandas as pd
 warnings.filterwarnings("ignore")
 R = pathlib.Path(__file__).resolve().parents[1]
 EU = """Austria Belgium Bulgaria Croatia Cyprus Czechia Denmark Estonia Finland France Germany Greece Hungary
 Ireland Italy Latvia Lithuania Luxembourg Malta Netherlands Poland Portugal Romania Slovakia Slovenia Spain Sweden""".split()
+NON_EU = ["Albania", "Andorra", "Bosnia and Herzegovina", "Iceland", "Kosovo", "Liechtenstein", "Moldova", "Monaco", "Montenegro",
+          "North Macedonia", "Norway", "San Marino", "Serbia", "Switzerland", "United Kingdom", "Vatican"]
+EUROPE = EU + NON_EU
 SEA = {"Baltic Sea", "North Sea"}
 GROUP = {"Reconnaissance": "Drones, spying on sites & airspace disruption", "Disruption": "Drones, spying on sites & airspace disruption",
          "Influence operation": "Influence & coercion", "Disruptive immigration": "Influence & coercion", "Unknown": "Purpose unclear"}
@@ -32,26 +35,26 @@ for i, row in enumerate(ws.iter_rows(min_row=2), 2):
                   category=v["EventCategory"], what=re.sub(r"\s+", " ", v["What"]).strip(), attributed_by="see Leiden inclusion criteria",
                   strength="", source_url=link)
 n_unique = len(ops)
-for name in ("1991_2021", "2026"):
+for name in ("1991_2021", "2022_2025_moldova", "2026"):
     for i, s in pd.read_csv(R / f"data/raw/supplement_{name}.csv", dtype=str).iterrows():
         y = int(s.date[:4]); places = s.countries.split(";")
-        assert set(places) <= set(EU) and s.strength in ("attributed", "suspected") and s.source_url.startswith("http"), s.what
-        ops[f"{name}-{i}"] = dict(source=f"{name.replace('_', '-')} supplement", workbook_rows=[], year=y, last_year=y, when=s.date, places=places,
+        assert set(places) <= set(EUROPE) and s.strength in ("attributed", "suspected") and s.source_url.startswith("http"), s.what
+        ops[f"{name}-{i}"] = dict(source=f"{name.replace('_', '-', 1).replace('_', ' ')} supplement", workbook_rows=[], year=y, last_year=y, when=s.date, places=places,
                                   category=s.category, what=s.what, attributed_by=s.attributed_by, strength=s.strength, source_url=s.source_url)
 out, dropped = [], []
 for o in ops.values():
-    eu = [p for p in o["places"] if p in EU]
-    o["eu_countries"] = ";".join(eu); o["at_sea_only"] = not eu and set(o["places"]) <= SEA
+    hit = [p for p in o["places"] if p in EUROPE]
+    o["countries"] = ";".join(hit); o["at_sea_only"] = not hit and set(o["places"]) <= SEA
     o["group"] = GROUP.get(o["category"], PHYS)
-    (out if eu or o["at_sea_only"] else dropped).append(o)
+    (out if hit or o["at_sea_only"] else dropped).append(o)
     o["places"] = ";".join(o["places"]); o["workbook_rows"] = ";".join(map(str, o["workbook_rows"]))
 d = pd.DataFrame(out).sort_values("year", kind="stable"); d.insert(0, "op_id", range(1, len(d) + 1))
-d.to_csv(R / "data/processed/operations_eu.csv", index=False)
-pd.DataFrame(dropped).to_csv(R / "data/processed/excluded_non_eu.csv", index=False)
-bc = d.assign(country=d.eu_countries.str.split(";")).explode("country").query("country != ''")
+d.to_csv(R / "data/processed/operations_europe.csv", index=False)
+assert not dropped, dropped
+bc = d.assign(country=d.countries.str.split(";")).explode("country").query("country != ''")
 bc = bc.groupby(["country", "group"]).size().unstack(fill_value=0); bc["total"] = bc.sum(axis=1)
 bc.sort_values("total", ascending=False).to_csv(R / "data/processed/by_country.csv")
-print(f"Leiden rows {n_raw} -> unique {n_unique} -> non-EU dropped {len(dropped)}; final {len(d)} ({d.source.value_counts().to_dict()})")
+print(f"Leiden rows {n_raw} -> unique {n_unique} -> final {len(d)} ({d.source.value_counts().to_dict()})")
 print(d.groupby(["year", "group"]).size().unstack(fill_value=0)); print(bc.sort_values("total", ascending=False))
-print("EU states hit", len(bc), "| missing", sorted(set(EU) - set(bc.index)), "| sea only", d.at_sea_only.sum(), "| no url", (d.source_url == "").sum())
-print("multi-country", (d.eu_countries.str.count(";") > 0).sum()); print("dropped:", [(o["places"], o["what"][:50]) for o in dropped])
+print("countries hit", len(bc), "| EU", len(set(EU) & set(bc.index)), "| not hit", sorted(set(EUROPE) - set(bc.index)), "| sea only", d.at_sea_only.sum(), "| no url", (d.source_url == "").sum())
+print("multi-country", (d.countries.str.count(";") > 0).sum())
